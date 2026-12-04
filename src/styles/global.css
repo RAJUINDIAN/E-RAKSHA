@@ -1,0 +1,23 @@
+/* Global stylesheet: loads Tailwind CSS v4 and sets base colours. */
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #040816;
+  --color-navy-900: #0a1128;
+  --color-navy-800: #121c3a;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--color-navy-950);
+    color: var(--color-slate-100);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}

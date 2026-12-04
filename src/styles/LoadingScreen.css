@@ -1,0 +1,69 @@
+/* Styles used only by the splash screen. */
+.loading-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  overflow: hidden;
+  background: #040816;
+  color: #f1f5f9;
+}
+
+/* The frame reserves space so the layout does not jump while the logo loads. */
+.loading-logo-frame {
+  width: clamp(140px, 40vmin, 240px);
+  aspect-ratio: 1;
+  animation: logo-float 3s ease-in-out infinite;
+}
+
+.loading-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.65))
+    drop-shadow(0 0 36px rgba(37, 99, 235, 0.4));
+}
+
+.loading-title {
+  margin: 0;
+  /* Left padding balances the trailing letter spacing. */
+  padding-left: 0.28em;
+  font-size: clamp(1.75rem, 7vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  white-space: nowrap;
+}
+
+.loading-track {
+  width: min(240px, 60vw);
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.loading-bar {
+  height: 100%;
+  background: #3b82f6;
+  transform-origin: left;
+  animation: loading-progress linear forwards;
+}
+
+@keyframes logo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes loading-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Respect the user's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .loading-logo-frame { animation: none; }
+}
