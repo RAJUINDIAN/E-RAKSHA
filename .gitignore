@@ -14,3 +14,18 @@ dist-ssr/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Python backend
+backend/.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Testing and logs
+.pytest_cache/
+*.log

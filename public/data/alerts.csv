@@ -1,0 +1,14 @@
+
+alert_id,category,description,risk_level,status,district,date
+ER001,Scholarship,Duplicate student application detected,High,Under Investigation,Bengaluru Urban,2026-12-01
+ER002,Welfare,Repeated beneficiary bank account,High,Pending Review,Mysuru,2026-12-01
+ER003,Cyber Fraud,Multiple suspicious login attempts,Medium,Under Investigation,Ballari,2026-12-02
+ER004,Scholarship,Unusual scholarship amount modification,High,Pending Review,Tumakuru,2026-12-02
+ER005,Welfare,Incomplete beneficiary verification,Low,Valid,Dharwad,2026-12-02
+ER006,Cyber Fraud,Unusual administrative login activity,High,Under Investigation,Bengaluru Urban,2026-12-03
+ER007,Scholarship,Repeated institution details across applications,Medium,Pending Review,Mandya,2026-12-03
+ER008,Welfare,Duplicate beneficiary record flagged,Medium,Duplicate,Hassan,2026-12-03
+ER009,Cyber Fraud,Unusual access pattern detected,Low,Valid,Shivamogga,2026-12-04
+ER010,Scholarship,Missing supporting document flagged,Medium,Pending Review,Kolar,2026-12-04
+ER001,Scholarship,Test duplicate record,High,Pending Review,Bengaluru Urban,2026-12-04
+

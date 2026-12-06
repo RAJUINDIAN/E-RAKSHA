@@ -14,9 +14,7 @@ export default function AdminLayout() {
       <Sidebar isOpen={isSidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="lg:pl-64">
         <Header title={title} onMenuClick={() => setSidebarOpen(true)} />
-        <p className="border-b border-amber-400/20 bg-amber-400/10 px-4 py-2 text-xs text-amber-200 sm:px-6">
-          Prototype: no authentication, backend or government data connection.
-        </p>
+        
         <main className="p-4 sm:p-6">
           <Outlet />
         </main>

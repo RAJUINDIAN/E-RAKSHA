@@ -1,68 +1,183 @@
-// Placeholder admin login. It does not verify, store or send any credentials.
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Lock, User } from 'lucide-react';
 
-const inputClass =
-  'w-full rounded-lg border border-white/10 bg-navy-950 py-2.5 pr-3 pl-10 text-sm outline-none focus:border-blue-500';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Lock, User, Eye, EyeOff, Languages, ShieldCheck
+} from 'lucide-react';
+import './Login.css';
+
+const DEMO_ADMIN_ID = 'ERAKSHA-ADMIN-001';
+const DEMO_PASSWORD = 'ER@Ksha#Demo2026!';
 
 export default function Login() {
+  const navigate = useNavigate();
+
+  const [language, setLanguage] = useState('en');
+  const [showPassword, setShowPassword] = useState(false);
+  const [adminId, setAdminId] = useState('');
+  const [password, setPassword] = useState('');
   const [notice, setNotice] = useState('');
+
+  const isKannada = language === 'kn';
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    event.currentTarget.reset();
-    setNotice('Sign-in is not available yet. Authentication needs a backend.');
+    setNotice('');
+
+    if (
+      adminId.trim() === DEMO_ADMIN_ID &&
+      password === DEMO_PASSWORD
+    ) {
+      sessionStorage.setItem('eraksha_admin_authenticated', 'true');
+      navigate('/admin/dashboard', { replace: true });
+    } else {
+      setNotice(
+        isKannada
+          ? 'ತಪ್ಪಾದ ನಿರ್ವಾಹಕ ಐಡಿ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್.'
+          : 'Invalid Admin ID or password. Please try again.'
+      );
+    }
   };
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-navy-900 p-6 sm:p-8">
-        <img
-          src="/images/e-raksha-logo.webp"
-          alt=""
-          className="mx-auto mb-4 size-20 object-contain"
-          onError={(event) => {
-            event.currentTarget.style.display = 'none';
-          }}
-        />
-        <h1 className="text-center text-2xl font-bold tracking-widest">E-RAKSHA</h1>
-        <p className="mt-1 text-center text-sm text-slate-400">
-          Intelligent E-Governance Fraud Detection System
-        </p>
+    <main className="login-page">
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-          <label className="block">
-            <span className="mb-1 block text-sm text-slate-300">Admin ID</span>
-            <span className="relative block">
-              <User className="absolute top-3 left-3 size-4 text-slate-500" />
-              <input name="adminId" type="text" autoComplete="off" required className={inputClass} />
-            </span>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm text-slate-300">Password</span>
-            <span className="relative block">
-              <Lock className="absolute top-3 left-3 size-4 text-slate-500" />
-              <input name="password" type="password" autoComplete="off" required className={inputClass} />
-            </span>
-          </label>
-          <button type="submit" className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-medium hover:bg-blue-500">
-            Sign in
-          </button>
-        </form>
+      {/* LEFT SIDE - KARNATAKA MAP */}
+      <section className="login-brand">
+        <div className="map-container">
+          <img
+            src="/images/LOGINLEFT-cutout.png"
+            alt="Karnataka state map"
+            className="karnataka-map"
+          />
+        </div>
 
-        <p role="status" className="mt-3 min-h-5 text-center text-sm text-amber-300">{notice}</p>
+        <div className="brand-content">
+          <h1>E-RAKSHA</h1>
+          <p className="brand-kannada">ಕರ್ನಾಟಕ ಸರ್ಕಾರ</p>
+          <p className="brand-english">Government of Karnataka</p>
+          <span className="brand-line"></span>
+          <p className="brand-description">
+            Intelligent E-Governance Fraud Detection System
+          </p>
+         
+        </div>
+      </section>
 
-        {/* Shown only on the development server; removed from production use. */}
-        {import.meta.env.DEV && (
-          <Link to="/admin/dashboard" className="mt-2 block text-center text-sm text-blue-400 hover:underline">
-            Preview admin pages (development only, no sign-in)
-          </Link>
-        )}
-        <p className="mt-6 text-center text-xs text-slate-500">
-          Prototype. Not connected to any government service.
-        </p>
-      </div>
+      {/* RIGHT SIDE - LOGIN */}
+      <section className="login-form-section">
+        <div className="login-card">
+
+          <div className="language-switch">
+            <Languages size={17} />
+            <button
+              type="button"
+              className={language === 'en' ? 'active-language' : ''}
+              onClick={() => {
+                setLanguage('en');
+                setNotice('');
+              }}
+            >
+              English
+            </button>
+            <span>|</span>
+            <button
+              type="button"
+              className={language === 'kn' ? 'active-language' : ''}
+              onClick={() => {
+                setLanguage('kn');
+                setNotice('');
+              }}
+            >
+              ಕನ್ನಡ
+            </button>
+          </div>
+
+          <div className="login-heading">
+            <div className="login-icon">
+              <ShieldCheck size={30} />
+            </div>
+
+            <h2>{isKannada ? 'ನಿರ್ವಾಹಕ ಲಾಗಿನ್' : 'Admin Login'}</h2>
+
+            <p>
+              {isKannada
+                ? 'ಮುಂದುವರಿಯಲು ನಿಮ್ಮ ಖಾತೆಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ'
+                : 'Welcome back. Sign in to continue.'}
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <label>
+              {isKannada ? 'ನಿರ್ವಾಹಕ ಐಡಿ' : 'Admin ID'}
+            </label>
+
+            <div className="login-input">
+              <User size={19} />
+              <input
+                type="text"
+                name="adminId"
+                placeholder={isKannada ? 'ನಿಮ್ಮ ಐಡಿ ನಮೂದಿಸಿ' : 'Enter your Admin ID'}
+                value={adminId}
+                onChange={(event) => setAdminId(event.target.value)}
+                autoComplete="username"
+                required
+              />
+            </div>
+
+            <label>
+              {isKannada ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
+            </label>
+
+            <div className="login-input">
+              <Lock size={19} />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                placeholder={isKannada ? 'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ' : 'Enter your password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                required
+              />
+
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="forgot-password"
+              onClick={() => setNotice(
+                isKannada
+                  ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಪಡೆಯುವಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ.'
+                  : 'Password recovery is not available in this demo.'
+              )}
+            >
+              {isKannada ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
+            </button>
+
+            <button type="submit" className="sign-in-button">
+              {isKannada ? 'ಲಾಗಿನ್ ಮಾಡಿ' : 'SIGN IN'}
+            </button>
+          </form>
+
+          <p className="login-notice" role="alert">
+            {notice}
+          </p>
+
+          <div className="login-footer">
+           
+          </div>
+
+        </div>
+      </section>
     </main>
   );
 }

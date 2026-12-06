@@ -8,9 +8,7 @@ export default function Header({ title, onMenuClick }) {
         <Menu className="size-6" />
       </button>
       <h1 className="truncate text-lg font-semibold">{title}</h1>
-      <span className="ml-auto shrink-0 rounded-full border border-amber-400/40 px-3 py-1 text-xs text-amber-300">
-        Dev preview
-      </span>
+      
     </header>
   );
 }

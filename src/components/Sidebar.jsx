@@ -59,13 +59,18 @@ export default function Sidebar({ isOpen, onClose }) {
           ))}
         </nav>
 
-        <NavLink
-          to="/login"
-          className="flex items-center gap-3 border-t border-white/10 px-6 py-4 text-sm text-slate-300 hover:text-white"
-        >
-          <LogOut className="size-4" />
-          Back to login
-        </NavLink>
+       <button
+  type="button"
+  onClick={() => {
+    sessionStorage.removeItem('eraksha_admin_authenticated');
+    window.location.href = '/login';
+  }}
+  className="flex items-center gap-3 border-t border-white/10 px-6 py-4 text-sm text-slate-300 hover:text-white"
+>
+  <LogOut className="size-4" />
+  Back to login
+</button>
+
       </aside>
     </>
   );
