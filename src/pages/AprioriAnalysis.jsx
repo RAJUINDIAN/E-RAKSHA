@@ -14,7 +14,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 
-const API_URL = 'http://127.0.0.1:8000/api/apriori';
+const API_URL = 'https://e-raksha-czrt.onrender.com/api/apriori';
 
 function MetricCard({ title, value, description, icon: Icon }) {
   return (

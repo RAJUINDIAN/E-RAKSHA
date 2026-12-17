@@ -20,7 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 
-const API_URL = 'http://127.0.0.1:8000/api/cyber-fraud';
+const API_URL = 'https://e-raksha-czrt.onrender.com/api/cyber-fraud';
 
 const STATUS_OPTIONS = [
   'New',

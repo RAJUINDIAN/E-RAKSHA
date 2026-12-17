@@ -73,7 +73,7 @@ export default function AdminActivity() {
   useEffect(() => {
   const fetchActivities = async () => {
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/activities/');
+      const response = await fetch('https://e-raksha-czrt.onrender.com/api/activities/');
 
       if (!response.ok) {
         throw new Error('Failed to fetch admin activities');
