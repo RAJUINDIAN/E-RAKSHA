@@ -10,7 +10,7 @@ React Router, Lucide React and Recharts.
 
 Requires Node.js 20.19+ or 22.12+.
 
-1. Copy your logo to `public/images/e-raksha-logo.webp` (transparent background recommended).
+1. Copy your logo to `public/images/CUTOUT.png` (transparent background recommended).
 2. Run:
 
 ```bash

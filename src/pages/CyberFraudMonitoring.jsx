@@ -1,124 +1,46 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import {
   ShieldAlert,
   AlertTriangle,
   Activity,
-  LockKeyhole,
   Search,
   Filter,
-  MapPin,
-  Monitor,
   FileSearch,
+  Upload,
+  RefreshCw,
+  MapPin,
+  FileSpreadsheet,
+  X,
+  CheckCircle,
+  Clock,
+  Eye,
+  Database,
+  Zap,
 } from 'lucide-react';
 
-const DEMO_INCIDENTS = [
-  {
-    id: 'CYB001',
-    type: 'Multiple Failed Logins',
-    user: 'Admin Account A',
-    portal: 'Scholarship Portal',
-    district: 'Bengaluru Urban',
-    attempts: 18,
-    risk: 'High',
-    status: 'Under Investigation',
-    description: 'Repeated unsuccessful login attempts detected.',
-  },
-  {
-    id: 'CYB002',
-    type: 'Unusual Admin Access',
-    user: 'Admin Account B',
-    portal: 'Welfare Portal',
-    district: 'Mysuru',
-    attempts: 7,
-    risk: 'Medium',
-    status: 'Pending Review',
-    description: 'Unusual administrative access pattern detected.',
-  },
-  {
-    id: 'CYB003',
-    type: 'Suspicious Record Modification',
-    user: 'Admin Account C',
-    portal: 'Scholarship Portal',
-    district: 'Bengaluru Urban',
-    attempts: 12,
-    risk: 'High',
-    status: 'Under Investigation',
-    description: 'Unusual changes to scholarship records require verification.',
-  },
-  {
-    id: 'CYB004',
-    type: 'Repeated Login Failures',
-    user: 'User Account D',
-    portal: 'Welfare Portal',
-    district: 'Ballari',
-    attempts: 5,
-    risk: 'Low',
-    status: 'Valid',
-    description: 'Login failures require routine security review.',
-  },
-  {
-    id: 'CYB005',
-    type: 'Unusual Data Access',
-    user: 'Admin Account E',
-    portal: 'Scholarship Portal',
-    district: 'Mysuru',
-    attempts: 24,
-    risk: 'High',
-    status: 'Pending Review',
-    description: 'High-volume record access requires authorization checks.',
-  },
-  {
-    id: 'CYB006',
-    type: 'Suspicious Login Pattern',
-    user: 'User Account F',
-    portal: 'Welfare Portal',
-    district: 'Dharwad',
-    attempts: 9,
-    risk: 'Medium',
-    status: 'Valid',
-    description: 'Login pattern differs from the normal account activity.',
-  },
-  {
-    id: 'CYB007',
-    type: 'Unauthorized Access Indicator',
-    user: 'Admin Account G',
-    portal: 'Scholarship Portal',
-    district: 'Ballari',
-    attempts: 15,
-    risk: 'High',
-    status: 'Under Investigation',
-    description: 'Access permission mismatch requires verification.',
-  },
-  {
-    id: 'CYB008',
-    type: 'Unusual Login Frequency',
-    user: 'User Account H',
-    portal: 'Welfare Portal',
-    district: 'Hassan',
-    attempts: 4,
-    risk: 'Low',
-    status: 'Pending Review',
-    description: 'Login frequency flagged for routine review.',
-  },
-];
+const API_URL = 'http://127.0.0.1:8000/api/cyber-fraud';
 
 const STATUS_OPTIONS = [
-  'All Statuses',
-  'Under Investigation',
+  'New',
   'Pending Review',
-  'Valid',
-  'Duplicate',
+  'Under Investigation',
+  'Resolved',
 ];
 
-function SummaryCard({ title, value, icon: Icon, description }) {
+function SummaryCard({ title, value, icon: Icon, description, color }) {
   return (
     <div className="rounded-xl border border-white/10 bg-navy-900 p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-400">{title}</p>
-        <Icon className="size-5 text-blue-400" />
+        <Icon className={`size-5 ${color}`} />
       </div>
-      <p className="mt-3 text-3xl font-semibold text-white">{value}</p>
+
+      <p className="mt-3 text-3xl font-semibold text-white">
+        {value ?? 0}
+      </p>
+
       <p className="mt-1 text-xs text-slate-500">{description}</p>
     </div>
   );
@@ -126,25 +48,209 @@ function SummaryCard({ title, value, icon: Icon, description }) {
 
 function StatusBadge({ status }) {
   const styles = {
-    'Under Investigation': 'bg-red-500/10 text-red-300 border-red-400/20',
+    New: 'bg-blue-500/10 text-blue-300 border-blue-400/20',
     'Pending Review': 'bg-amber-500/10 text-amber-300 border-amber-400/20',
-    Valid: 'bg-emerald-500/10 text-emerald-300 border-emerald-400/20',
-    Duplicate: 'bg-purple-500/10 text-purple-300 border-purple-400/20',
+    'Under Investigation':
+      'bg-red-500/10 text-red-300 border-red-400/20',
+    Resolved: 'bg-emerald-500/10 text-emerald-300 border-emerald-400/20',
   };
 
   return (
-    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs ${styles[status] || 'border-white/10 text-slate-300'}`}>
+    <span
+      className={`inline-flex rounded-full border px-2.5 py-1 text-xs ${
+        styles[status] || 'border-white/10 text-slate-300'
+      }`}
+    >
       {status}
     </span>
   );
 }
 
+function RiskBadge({ risk }) {
+  const styles = {
+    High: 'bg-red-500/10 text-red-300 border-red-400/20',
+    Medium: 'bg-amber-500/10 text-amber-300 border-amber-400/20',
+    Low: 'bg-emerald-500/10 text-emerald-300 border-emerald-400/20',
+  };
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+        styles[risk] || 'border-white/10 text-slate-300'
+      }`}
+    >
+      {risk === 'High' && (
+        <span className="size-1.5 animate-pulse rounded-full bg-red-400" />
+      )}
+      {risk}
+    </span>
+  );
+}
+
 export default function CyberFraudMonitoring() {
-  const [incidents, setIncidents] = useState(DEMO_INCIDENTS);
+  const fileInputRef = useRef(null);
+
+  const [incidents, setIncidents] = useState([]);
+
+  const [summary, setSummary] = useState({
+    total_alerts: 0,
+    high_risk: 0,
+    medium_risk: 0,
+    low_risk: 0,
+    pending_review: 0,
+    under_investigation: 0,
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const [uploadMessage, setUploadMessage] = useState('');
+
   const [search, setSearch] = useState('');
   const [riskFilter, setRiskFilter] = useState('All Risks');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
+
   const [selectedIncident, setSelectedIncident] = useState(null);
+
+  // =====================================
+  // FETCH ALERTS AND SUMMARY
+  // =====================================
+
+  const fetchFraudData = async () => {
+    try {
+      setError('');
+
+      const [alertsResponse, summaryResponse] = await Promise.all([
+        fetch(`${API_URL}/alerts/`),
+        fetch(`${API_URL}/summary/`),
+      ]);
+
+      if (!alertsResponse.ok || !summaryResponse.ok) {
+        throw new Error('Unable to retrieve fraud monitoring data.');
+      }
+
+      const alertsData = await alertsResponse.json();
+      const summaryData = await summaryResponse.json();
+
+      const formattedAlerts = alertsData.alerts.map((alert) => ({
+        id: alert.alert_id,
+        type: alert.alert_type,
+        user: alert.application_id || 'Not available',
+        portal: alert.source_file || 'CSV Upload',
+        district: 'Not recorded',
+        attempts: 'N/A',
+        risk: alert.severity,
+        status: alert.status,
+        description: alert.description,
+        detectedValue: alert.detected_value,
+        createdAt: alert.created_at,
+      }));
+
+      setIncidents(formattedAlerts);
+      setSummary(summaryData);
+
+      setSelectedIncident((current) => {
+        if (!current) return null;
+
+        return (
+          formattedAlerts.find((item) => item.id === current.id) || null
+        );
+      });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchFraudData();
+  }, []);
+
+  // =====================================
+  // CSV UPLOAD
+  // =====================================
+
+  const handleCSVUpload = async (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setError('Please select a valid CSV file.');
+      event.target.value = '';
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      setUploading(true);
+      setError('');
+      setUploadMessage('');
+
+      const response = await fetch(`${API_URL}/upload-csv/`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.detail || 'CSV upload failed.');
+      }
+
+      setUploadMessage(
+        `Analysis completed! ${result.total_records} records analyzed and ${result.total_alerts} alerts generated.`
+      );
+
+      await fetchFraudData();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  // =====================================
+  // UPDATE ALERT STATUS
+  // =====================================
+
+  const updateStatus = async (id, newStatus) => {
+    try {
+      setError('');
+
+      const response = await fetch(
+        `${API_URL}/alerts/${encodeURIComponent(id)}/status`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            status: newStatus,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.detail || 'Unable to update alert status.');
+      }
+
+      await fetchFraudData();
+      setUploadMessage('Alert status updated successfully.');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  // =====================================
+  // SEARCH AND FILTER
+  // =====================================
 
   const filteredIncidents = useMemo(() => {
     return incidents.filter((incident) => {
@@ -155,9 +261,11 @@ export default function CyberFraudMonitoring() {
         incident.type,
         incident.user,
         incident.portal,
-        incident.district,
         incident.description,
-      ].some((value) => value.toLowerCase().includes(query));
+        incident.detectedValue,
+      ].some((value) =>
+        String(value || '').toLowerCase().includes(query)
+      );
 
       const matchesRisk =
         riskFilter === 'All Risks' || incident.risk === riskFilter;
@@ -170,30 +278,9 @@ export default function CyberFraudMonitoring() {
     });
   }, [incidents, search, riskFilter, statusFilter]);
 
-  const totalIncidents = incidents.length;
-
-  const highRiskCount = incidents.filter(
-    (item) => item.risk === 'High'
-  ).length;
-
-  const suspiciousLogins = incidents.filter(
-    (item) =>
-      item.type.toLowerCase().includes('login') ||
-      item.type.toLowerCase().includes('failed')
-  ).length;
-
-  const pendingCount = incidents.filter(
-    (item) =>
-      item.status === 'Pending Review' ||
-      item.status === 'Under Investigation'
-  ).length;
-
-  const districtCounts = Object.entries(
-    incidents.reduce((result, incident) => {
-      result[incident.district] = (result[incident.district] || 0) + 1;
-      return result;
-    }, {})
-  ).sort((a, b) => b[1] - a[1]);
+  // =====================================
+  // CATEGORY ANALYSIS
+  // =====================================
 
   const categoryCounts = Object.entries(
     incidents.reduce((result, incident) => {
@@ -202,79 +289,170 @@ export default function CyberFraudMonitoring() {
     }, {})
   ).sort((a, b) => b[1] - a[1]);
 
-  const updateStatus = (id, newStatus) => {
-    setIncidents((current) =>
-      current.map((item) =>
-        item.id === id ? { ...item, status: newStatus } : item
-      )
-    );
+  const totalIncidents = incidents.length;
 
-    setSelectedIncident((current) =>
-      current?.id === id ? { ...current, status: newStatus } : current
-    );
-  };
+  // =====================================
+  // USER INTERFACE
+  // =====================================
 
   return (
     <div className="space-y-6">
 
       {/* HEADER */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-6 text-blue-400" />
+
             <h2 className="text-xl font-semibold text-white">
               Cyber Fraud Monitoring
             </h2>
           </div>
+
           <p className="mt-1 text-sm text-slate-400">
-            Monitor suspicious digital activities across government portals.
+            Monitor suspicious application patterns and cyber fraud alerts
+            across government portals.
           </p>
         </div>
 
-        <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-300">
-          Fictional Demo Dataset
-        </span>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={fetchFraudData}
+            disabled={loading}
+            className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5"
+          >
+            <RefreshCw className="size-4" />
+            Refresh
+          </button>
+
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+          >
+            {uploading ? (
+              <RefreshCw className="size-4 animate-spin" />
+            ) : (
+              <Upload className="size-4" />
+            )}
+
+            {uploading ? 'Analyzing...' : 'Upload CSV'}
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={handleCSVUpload}
+          />
+        </div>
       </div>
+
+      {/* SUCCESS MESSAGE */}
+
+      {uploadMessage && (
+        <div className="flex items-start gap-3 rounded-lg border border-emerald-400/20 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+          <CheckCircle className="mt-0.5 size-5 shrink-0" />
+          <p>{uploadMessage}</p>
+          <button
+            onClick={() => setUploadMessage('')}
+            className="ml-auto"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
+
+      {/* ERROR MESSAGE */}
+
+      {error && (
+        <div className="flex items-start gap-3 rounded-lg border border-red-400/20 bg-red-500/10 p-4 text-sm text-red-300">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+          <p>{error}</p>
+          <button onClick={() => setError('')} className="ml-auto">
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
 
       {/* SUMMARY CARDS */}
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
-          title="Total Incidents"
-          value={totalIncidents}
+          title="Total Fraud Alerts"
+          value={summary.total_alerts}
           icon={Activity}
-          description="Records in demo dataset"
+          description="All detected suspicious activities"
+          color="text-blue-400"
         />
+
         <SummaryCard
-          title="High Risk Incidents"
-          value={highRiskCount}
+          title="High Risk Alerts"
+          value={summary.high_risk}
           icon={AlertTriangle}
-          description="Require closer verification"
+          description="Require priority investigation"
+          color="text-red-400"
         />
+
         <SummaryCard
-          title="Login-related Incidents"
-          value={suspiciousLogins}
-          icon={LockKeyhole}
-          description="Login activity indicators"
+          title="Medium Risk Alerts"
+          value={summary.medium_risk}
+          icon={ShieldAlert}
+          description="Require admin verification"
+          color="text-amber-400"
         />
+
         <SummaryCard
           title="Pending Cases"
-          value={pendingCount}
+          value={summary.pending_review}
           icon={FileSearch}
           description="Awaiting review or investigation"
+          color="text-purple-400"
         />
       </div>
 
-      {/* CATEGORY AND DISTRICT ANALYSIS */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* ADDITIONAL STATISTICS */}
 
-        <section className="rounded-xl border border-white/10 bg-navy-900 p-5">
-          <div className="flex items-center gap-2">
-            <Monitor className="size-5 text-blue-400" />
-            <h3 className="font-semibold text-white">
-              Incident Category Analysis
-            </h3>
-          </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-white/10 bg-navy-900 p-4">
+          <p className="text-xs text-slate-400">Low Risk Alerts</p>
+          <p className="mt-2 text-2xl font-semibold text-emerald-400">
+            {summary.low_risk}
+          </p>
+        </div>
 
+        <div className="rounded-xl border border-white/10 bg-navy-900 p-4">
+          <p className="text-xs text-slate-400">Under Investigation</p>
+          <p className="mt-2 text-2xl font-semibold text-red-400">
+            {summary.under_investigation}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-navy-900 p-4">
+          <p className="text-xs text-slate-400">Resolved Alerts</p>
+          <p className="mt-2 text-2xl font-semibold text-emerald-400">
+            {incidents.filter((item) => item.status === 'Resolved').length}
+          </p>
+        </div>
+      </div>
+
+      {/* CATEGORY ANALYSIS */}
+
+      <section className="rounded-xl border border-white/10 bg-navy-900 p-5">
+        <div className="flex items-center gap-2">
+          <Zap className="size-5 text-blue-400" />
+          <h3 className="font-semibold text-white">
+            Fraud Detection Category Analysis
+          </h3>
+        </div>
+
+        {categoryCounts.length === 0 ? (
+          <p className="mt-5 text-sm text-slate-500">
+            No fraud alerts available.
+          </p>
+        ) : (
           <div className="mt-5 space-y-4">
             {categoryCounts.map(([category, count]) => (
               <div key={category}>
@@ -282,67 +460,39 @@ export default function CyberFraudMonitoring() {
                   <span className="text-slate-300">{category}</span>
                   <span className="text-slate-400">{count}</span>
                 </div>
+
                 <div className="h-2 overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full rounded-full bg-blue-500"
+                    className="h-full rounded-full bg-blue-500 transition-all duration-500"
                     style={{
-                      width: `${(count / totalIncidents) * 100}%`,
+                      width: `${totalIncidents ? (count / totalIncidents) * 100 : 0}%`,
                     }}
                   />
                 </div>
               </div>
             ))}
           </div>
-        </section>
-
-        <section className="rounded-xl border border-white/10 bg-navy-900 p-5">
-          <div className="flex items-center gap-2">
-            <MapPin className="size-5 text-purple-400" />
-            <h3 className="font-semibold text-white">
-              District-wise Cyber Incidents
-            </h3>
-          </div>
-
-          <div className="mt-5 space-y-4">
-            {districtCounts.map(([district, count]) => (
-              <div key={district}>
-                <div className="mb-1 flex justify-between gap-2 text-sm">
-                  <span className="text-slate-300">{district}</span>
-                  <span className="text-slate-400">{count}</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-purple-500"
-                    style={{
-                      width: `${(count / totalIncidents) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-slate-500">
-            Distribution of fictional cyber incident records.
-          </p>
-        </section>
-      </div>
+        )}
+      </section>
 
       {/* SEARCH AND FILTERS */}
+
       <section className="rounded-xl border border-white/10 bg-navy-900 p-5">
         <div className="mb-4 flex items-center gap-2">
           <Filter className="size-5 text-blue-400" />
           <h3 className="font-semibold text-white">
-            Search and Filter Incidents
+            Search and Filter Fraud Alerts
           </h3>
         </div>
 
         <div className="grid gap-3 md:grid-cols-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search ID, incident, account..."
+              placeholder="Search alert ID, application..."
               className="w-full rounded-lg border border-white/10 bg-navy-950 py-2.5 pl-10 pr-3 text-sm text-white outline-none focus:border-blue-500"
             />
           </div>
@@ -363,91 +513,111 @@ export default function CyberFraudMonitoring() {
             onChange={(event) => setStatusFilter(event.target.value)}
             className="rounded-lg border border-white/10 bg-navy-950 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-500"
           >
+            <option>All Statuses</option>
             {STATUS_OPTIONS.map((status) => (
-              <option key={status}>{status}</option>
+              <option key={status} value={status}>
+                {status}
+              </option>
             ))}
           </select>
         </div>
       </section>
 
-      {/* INCIDENT TABLE */}
+      {/* ALERT TABLE */}
+
       <section className="overflow-hidden rounded-xl border border-white/10 bg-navy-900">
-        <div className="border-b border-white/10 p-5">
-          <h3 className="font-semibold text-white">
-            Cyber Security Incident Queue
-          </h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Showing {filteredIncidents.length} of {totalIncidents} incidents
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-5">
+          <div>
+            <h3 className="font-semibold text-white">
+              Cyber Fraud Alert Queue
+            </h3>
+
+            <p className="mt-1 text-xs text-slate-500">
+              Showing {filteredIncidents.length} of {totalIncidents} alerts
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs text-emerald-400">
+            <Database className="size-4" />
+            SQLite Connected
+          </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[950px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-white/5 text-xs uppercase text-slate-400">
               <tr>
-                <th className="px-5 py-4">Incident ID</th>
-                <th className="px-5 py-4">Incident Type</th>
-                <th className="px-5 py-4">Account</th>
-                <th className="px-5 py-4">Portal</th>
-                <th className="px-5 py-4">District</th>
-                <th className="px-5 py-4">Attempts</th>
-                <th className="px-5 py-4">Risk</th>
+                <th className="px-5 py-4">Alert ID</th>
+                <th className="px-5 py-4">Alert Type</th>
+                <th className="px-5 py-4">Application</th>
+                <th className="px-5 py-4">Detected Value</th>
+                <th className="px-5 py-4">Severity</th>
                 <th className="px-5 py-4">Status</th>
                 <th className="px-5 py-4">Action</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-white/5">
-              {filteredIncidents.map((incident) => (
-                <tr key={incident.id} className="hover:bg-white/[0.03]">
+              {loading ? (
+                <tr>
+                  <td colSpan="7" className="px-5 py-12 text-center text-slate-400">
+                    <RefreshCw className="mx-auto mb-3 size-6 animate-spin" />
+                    Loading fraud alerts...
+                  </td>
+                </tr>
+              ) : filteredIncidents.map((incident) => (
+                <tr
+                  key={incident.id}
+                  className={`transition-colors hover:bg-white/[0.03] ${
+                    incident.risk === 'High'
+                      ? 'border-l-2 border-l-red-500'
+                      : ''
+                  }`}
+                >
                   <td className="px-5 py-4 font-medium text-blue-300">
                     {incident.id}
                   </td>
+
                   <td className="px-5 py-4 text-slate-300">
                     {incident.type}
                   </td>
+
                   <td className="px-5 py-4 text-slate-300">
                     {incident.user}
                   </td>
+
                   <td className="px-5 py-4 text-slate-400">
-                    {incident.portal}
+                    {incident.detectedValue || 'N/A'}
                   </td>
-                  <td className="px-5 py-4 text-slate-400">
-                    {incident.district}
-                  </td>
-                  <td className="px-5 py-4 text-slate-300">
-                    {incident.attempts}
-                  </td>
+
                   <td className="px-5 py-4">
-                    <span className={
-                      incident.risk === 'High'
-                        ? 'text-red-400'
-                        : incident.risk === 'Medium'
-                          ? 'text-amber-400'
-                          : 'text-emerald-400'
-                    }>
-                      {incident.risk}
-                    </span>
+                    <RiskBadge risk={incident.risk} />
                   </td>
+
                   <td className="px-5 py-4">
                     <StatusBadge status={incident.status} />
                   </td>
+
                   <td className="px-5 py-4">
                     <button
                       type="button"
                       onClick={() => setSelectedIncident(incident)}
-                      className="rounded-lg border border-blue-400/30 px-3 py-1.5 text-xs text-blue-300 hover:bg-blue-500/10"
+                      className="flex items-center gap-1.5 rounded-lg border border-blue-400/30 px-3 py-1.5 text-xs text-blue-300 hover:bg-blue-500/10"
                     >
-                      View Details
+                      <Eye className="size-3.5" />
+                      View
                     </button>
                   </td>
                 </tr>
               ))}
 
-              {filteredIncidents.length === 0 && (
+              {!loading && filteredIncidents.length === 0 && (
                 <tr>
-                  <td colSpan="9" className="px-5 py-10 text-center text-slate-500">
-                    No matching cyber incidents found.
+                  <td
+                    colSpan="7"
+                    className="px-5 py-12 text-center text-slate-500"
+                  >
+                    No matching fraud alerts found.
                   </td>
                 </tr>
               )}
@@ -456,66 +626,84 @@ export default function CyberFraudMonitoring() {
         </div>
       </section>
 
-      {/* INCIDENT DETAILS */}
+      {/* ALERT DETAILS */}
+
       {selectedIncident && (
         <section className="rounded-xl border border-blue-400/20 bg-navy-900 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="size-5 text-blue-400" />
               <h3 className="font-semibold text-white">
-                Incident Details – {selectedIncident.id}
+                Alert Details – {selectedIncident.id}
               </h3>
-              <p className="mt-1 text-xs text-slate-400">
-                Review the incident and update its investigation status.
-              </p>
             </div>
 
             <button
-              type="button"
               onClick={() => setSelectedIncident(null)}
-              className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5"
+              className="rounded-lg border border-white/10 p-2 text-slate-300 hover:bg-white/5"
             >
-              Close
+              <X className="size-4" />
             </button>
           </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <p className="text-xs text-slate-500">Incident Type</p>
-              <p className="mt-1 text-sm text-white">{selectedIncident.type}</p>
+              <p className="text-xs text-slate-500">Alert Type</p>
+              <p className="mt-1 text-sm text-white">
+                {selectedIncident.type}
+              </p>
             </div>
+
             <div>
-              <p className="text-xs text-slate-500">Account</p>
-              <p className="mt-1 text-sm text-white">{selectedIncident.user}</p>
+              <p className="text-xs text-slate-500">Application ID</p>
+              <p className="mt-1 text-sm text-white">
+                {selectedIncident.user}
+              </p>
             </div>
+
             <div>
-              <p className="text-xs text-slate-500">Government Portal</p>
-              <p className="mt-1 text-sm text-white">{selectedIncident.portal}</p>
+              <p className="text-xs text-slate-500">Source File</p>
+              <p className="mt-1 text-sm text-white">
+                {selectedIncident.portal}
+              </p>
             </div>
+
             <div>
-              <p className="text-xs text-slate-500">District</p>
-              <p className="mt-1 text-sm text-white">{selectedIncident.district}</p>
+              <p className="text-xs text-slate-500">Severity</p>
+              <div className="mt-1">
+                <RiskBadge risk={selectedIncident.risk} />
+              </div>
             </div>
+
             <div>
-              <p className="text-xs text-slate-500">Recorded Attempts</p>
-              <p className="mt-1 text-sm text-white">{selectedIncident.attempts}</p>
+              <p className="text-xs text-slate-500">Detected Value</p>
+              <p className="mt-1 break-all text-sm text-white">
+                {selectedIncident.detectedValue || 'Not available'}
+              </p>
             </div>
+
             <div>
-              <p className="text-xs text-slate-500">Risk Level</p>
-              <p className="mt-1 text-sm text-white">{selectedIncident.risk}</p>
+              <p className="text-xs text-slate-500">Created At</p>
+              <p className="mt-1 text-sm text-white">
+                {selectedIncident.createdAt
+                  ? new Date(selectedIncident.createdAt).toLocaleString()
+                  : 'Not available'}
+              </p>
             </div>
           </div>
 
           <div className="mt-5 rounded-lg border border-white/10 bg-navy-950 p-4">
-            <p className="text-xs text-slate-500">Incident Description</p>
-            <p className="mt-2 text-sm text-slate-300">
+            <p className="text-xs text-slate-500">Alert Description</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
               {selectedIncident.description}
             </p>
           </div>
 
           <div className="mt-5 max-w-sm">
             <label className="mb-2 block text-xs text-slate-400">
-              Update Incident Status
+              Update Investigation Status
             </label>
+
             <select
               value={selectedIncident.status}
               onChange={(event) =>
@@ -523,20 +711,34 @@ export default function CyberFraudMonitoring() {
               }
               className="w-full rounded-lg border border-white/10 bg-navy-950 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-500"
             >
-              {STATUS_OPTIONS.slice(1).map((status) => (
-                <option key={status}>{status}</option>
+              {STATUS_OPTIONS.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
               ))}
             </select>
           </div>
 
           <p className="mt-4 text-xs text-slate-500">
-            Demo only: status changes remain in browser memory and reset on refresh.
-            Suspicious activity indicators are not proof of a cyberattack.
+            Suspicious activity indicators require human investigation
+            and do not independently establish fraud.
           </p>
         </section>
       )}
 
-      
+      {/* FOOTER */}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <span className="flex items-center gap-2">
+          <Activity className="size-4 text-emerald-400" />
+          Connected to E-RAKSHA Fraud Detection Backend
+        </span>
+
+        <span className="flex items-center gap-2">
+          <Clock className="size-4" />
+          Live data from SQLite
+        </span>
+      </div>
     </div>
   );
 }

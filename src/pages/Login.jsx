@@ -20,7 +20,8 @@ export default function Login() {
 
   const isKannada = language === 'kn';
 
-  const handleSubmit = (event) => {
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setNotice('');
 
@@ -28,8 +29,38 @@ export default function Login() {
       adminId.trim() === DEMO_ADMIN_ID &&
       password === DEMO_PASSWORD
     ) {
-      sessionStorage.setItem('eraksha_admin_authenticated', 'true');
-      navigate('/admin/dashboard', { replace: true });
+      try {
+        const response = await fetch('http://127.0.0.1:8000/api/activities/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            admin_id: DEMO_ADMIN_ID,
+            action: 'Login',
+            module: 'Admin Portal',
+            description: 'Administrator successfully logged into E-RAKSHA.',
+            risk_level: 'Low',
+            status: 'Normal',
+            ip_address: '127.0.0.1',
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to record login activity');
+        }
+
+        sessionStorage.setItem('eraksha_admin_authenticated', 'true');
+        navigate('/admin/dashboard', { replace: true });
+
+      } catch (error) {
+        console.error('Login activity error:', error);
+        setNotice(
+          isKannada
+            ? 'ಲಾಗಿನ್ ಚಟುವಟಿಕೆಯನ್ನು ದಾಖಲಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+            : 'Could not record login activity. Please try again.'
+        );
+      }
     } else {
       setNotice(
         isKannada
@@ -46,7 +77,7 @@ export default function Login() {
       <section className="login-brand">
         <div className="map-container">
           <img
-            src="/images/LOGINLEFT-cutout.png"
+            src="/images/CUTOUT.png"
             alt="Karnataka state map"
             className="karnataka-map"
           />

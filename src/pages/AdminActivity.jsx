@@ -1,120 +1,14 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   Users,
-  LogIn,
   FileEdit,
   ShieldAlert,
   Search,
   Filter,
-  Clock,
   Eye,
-  CheckCircle,
 } from 'lucide-react';
-
-const DEMO_ACTIVITIES = [
-  {
-    id: 'ACT001',
-    admin: 'Admin A',
-    action: 'Login',
-    module: 'Admin Portal',
-    description: 'Administrator signed into the portal.',
-    date: '2026-12-01 09:15',
-    risk: 'Low',
-    status: 'Normal',
-  },
-  {
-    id: 'ACT002',
-    admin: 'Admin B',
-    action: 'Record Modification',
-    module: 'Scholarship Monitoring',
-    description: 'Scholarship application details were modified.',
-    date: '2026-12-01 10:30',
-    risk: 'High',
-    status: 'Flagged',
-  },
-  {
-    id: 'ACT003',
-    admin: 'Admin A',
-    action: 'Case Review',
-    module: 'Investigation Centre',
-    description: 'An investigation case was opened for review.',
-    date: '2026-12-01 11:20',
-    risk: 'Low',
-    status: 'Normal',
-  },
-  {
-    id: 'ACT004',
-    admin: 'Admin C',
-    action: 'Status Change',
-    module: 'Welfare Monitoring',
-    description: 'Beneficiary verification status was updated.',
-    date: '2026-12-02 12:10',
-    risk: 'Medium',
-    status: 'Review Required',
-  },
-  {
-    id: 'ACT005',
-    admin: 'Admin B',
-    action: 'Repeated Login',
-    module: 'Admin Portal',
-    description: 'Repeated login activity requires verification.',
-    date: '2026-12-02 14:45',
-    risk: 'High',
-    status: 'Flagged',
-  },
-  {
-    id: 'ACT006',
-    admin: 'Admin A',
-    action: 'Report Generation',
-    module: 'Reports',
-    description: 'A monthly monitoring report was generated.',
-    date: '2026-12-03 10:00',
-    risk: 'Low',
-    status: 'Normal',
-  },
-  {
-    id: 'ACT007',
-    admin: 'Admin C',
-    action: 'Access Review',
-    module: 'Data Management',
-    description: 'A large number of records were accessed.',
-    date: '2026-12-03 15:30',
-    risk: 'Medium',
-    status: 'Review Required',
-  },
-  {
-    id: 'ACT008',
-    admin: 'Admin B',
-    action: 'Investigation Update',
-    module: 'Investigation Centre',
-    description: 'An investigation case status was changed.',
-    date: '2026-12-04 16:20',
-    risk: 'Medium',
-    status: 'Review Required',
-  },
-  {
-    id: 'ACT009',
-    admin: 'Admin A',
-    action: 'Logout',
-    module: 'Admin Portal',
-    description: 'Administrator signed out of the portal.',
-    date: '2026-12-04 17:00',
-    risk: 'Low',
-    status: 'Normal',
-  },
-  {
-    id: 'ACT010',
-    admin: 'Admin C',
-    action: 'Permission Change',
-    module: 'Admin Portal',
-    description: 'An administrative permission change requires verification.',
-    date: '2026-12-05 11:45',
-    risk: 'High',
-    status: 'Flagged',
-  },
-];
 
 const ACTION_OPTIONS = [
   'All Actions',
@@ -172,7 +66,43 @@ function ActivityStatus({ status }) {
 }
 
 export default function AdminActivity() {
-  const [activities] = useState(DEMO_ACTIVITIES);
+  const [activities, setActivities] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+  const fetchActivities = async () => {
+    try {
+      const response = await fetch('http://127.0.0.1:8000/api/activities/');
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch admin activities');
+      }
+
+      const data = await response.json();
+
+      const formattedActivities = data.map((item) => ({
+        id: item.activity_id,
+        admin: item.admin_id,
+        action: item.action,
+        module: item.module,
+        description: item.description || '',
+        date: item.created_at,
+        risk: item.risk_level,
+        status: item.status,
+      }));
+
+      setActivities(formattedActivities);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchActivities();
+}, []);
+
   const [search, setSearch] = useState('');
   const [adminFilter, setAdminFilter] = useState('All Admins');
   const [actionFilter, setActionFilter] = useState('All Actions');
@@ -233,6 +163,13 @@ export default function AdminActivity() {
 
   return (
     <div className="space-y-6">
+      {loading && (
+  <p className="text-slate-400">Loading admin activities...</p>
+)}
+
+{error && (
+  <p className="text-red-400">{error}</p>
+)}
 
       {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -247,25 +184,22 @@ export default function AdminActivity() {
             Monitor administrator actions and identify unusual behaviour.
           </p>
         </div>
-
-        <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-300">
-          Fictional Demo Dataset
-        </span>
       </div>
 
+      
       {/* SUMMARY CARDS */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Total Activities"
           value={totalActivities}
           icon={Activity}
-          description="Recorded demo activities"
+          description="Recorded administrator activities"
         />
         <SummaryCard
           title="Admin Accounts"
           value={activeAdmins}
           icon={Users}
-          description="Accounts in demo dataset"
+          description="Administrators with recorded activity"
         />
         <SummaryCard
           title="Flagged Activities"

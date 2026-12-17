@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Network,
   Database,
@@ -10,179 +10,11 @@ import {
   Layers,
   GitBranch,
   AlertTriangle,
+  Upload,
+  FileSpreadsheet,
 } from 'lucide-react';
 
-// Fictional transactions for demonstration.
-const DEMO_TRANSACTIONS = [
-  ['Duplicate Application', 'Repeated Bank Account', 'Scholarship', 'High Risk'],
-  ['Duplicate Application', 'Repeated Bank Account', 'Welfare', 'High Risk'],
-  ['Duplicate Application', 'Scholarship', 'Missing Documents'],
-  ['Repeated Bank Account', 'Welfare', 'High Risk'],
-  ['Duplicate Application', 'Repeated Bank Account', 'Scholarship', 'High Risk'],
-  ['Unusual Login', 'Admin Access', 'Cyber Fraud', 'High Risk'],
-  ['Unusual Login', 'Admin Access', 'Record Modification', 'High Risk'],
-  ['Unusual Login', 'Cyber Fraud', 'High Risk'],
-  ['Admin Access', 'Record Modification', 'Cyber Fraud'],
-  ['Duplicate Application', 'Scholarship', 'Missing Documents'],
-  ['Repeated Bank Account', 'Welfare', 'High Risk'],
-  ['Unusual Login', 'Admin Access', 'Cyber Fraud', 'High Risk'],
-  ['Duplicate Application', 'Repeated Bank Account', 'Welfare'],
-  ['Scholarship', 'Missing Documents', 'Medium Risk'],
-  ['Admin Access', 'Record Modification', 'High Risk'],
-];
-
-const DEFAULT_SUPPORT = 20;
-const DEFAULT_CONFIDENCE = 50;
-
-function getCombinations(items, size) {
-  const results = [];
-
-  function generate(start, current) {
-    if (current.length === size) {
-      results.push([...current]);
-      return;
-    }
-
-    for (let i = start; i < items.length; i++) {
-      current.push(items[i]);
-      generate(i + 1, current);
-      current.pop();
-    }
-  }
-
-  generate(0, []);
-  return results;
-}
-
-function getKey(items) {
-  return [...items].sort().join('|||');
-}
-
-function getSubsets(items) {
-  const subsets = [];
-
-  for (let size = 1; size < items.length; size++) {
-    subsets.push(...getCombinations(items, size));
-  }
-
-  return subsets;
-}
-
-function runApriori(transactions, minSupport, minConfidence) {
-  const totalTransactions = transactions.length;
-  const supportCounts = new Map();
-
-  // Count support for individual items.
-  transactions.forEach((transaction) => {
-    [...new Set(transaction)].forEach((item) => {
-      const key = getKey([item]);
-      supportCounts.set(key, (supportCounts.get(key) || 0) + 1);
-    });
-  });
-
-  let currentFrequent = [...supportCounts.entries()]
-    .filter(([, count]) => (count / totalTransactions) * 100 >= minSupport)
-    .map(([key]) => key.split('|||'));
-
-  const frequentItemsets = [];
-
-  // Generate larger itemsets level by level.
-  for (let size = 1; currentFrequent.length > 0; size++) {
-    const currentLevel = currentFrequent.map((items) => {
-      const count = supportCounts.get(getKey(items)) || 0;
-
-      return {
-        items,
-        count,
-        support: (count / totalTransactions) * 100,
-      };
-    });
-
-    frequentItemsets.push(...currentLevel);
-
-    const candidates = new Map();
-
-    for (let i = 0; i < currentFrequent.length; i++) {
-      for (let j = i + 1; j < currentFrequent.length; j++) {
-        const combined = [...new Set([
-          ...currentFrequent[i],
-          ...currentFrequent[j],
-        ])].sort();
-
-        if (combined.length !== size + 1) continue;
-
-        const key = getKey(combined);
-        if (!candidates.has(key)) candidates.set(key, combined);
-      }
-    }
-
-    const nextFrequent = [];
-
-    candidates.forEach((items, key) => {
-      const count = transactions.filter((transaction) =>
-        items.every((item) => transaction.includes(item))
-      ).length;
-
-      supportCounts.set(key, count);
-
-      if ((count / totalTransactions) * 100 >= minSupport) {
-        nextFrequent.push(items);
-      }
-    });
-
-    currentFrequent = nextFrequent;
-  }
-
-  // Generate association rules from frequent itemsets.
-  const rules = [];
-
-  frequentItemsets
-    .filter((itemset) => itemset.items.length >= 2)
-    .forEach((itemset) => {
-      const subsets = getSubsets(itemset.items);
-
-      subsets.forEach((antecedent) => {
-        const consequent = itemset.items.filter(
-          (item) => !antecedent.includes(item)
-        );
-
-        const antecedentCount =
-          supportCounts.get(getKey(antecedent)) || 0;
-
-        const consequentCount =
-          supportCounts.get(getKey(consequent)) || 0;
-
-        if (!antecedentCount || !consequentCount) return;
-
-        const confidence =
-          (itemset.count / antecedentCount) * 100;
-
-        const consequentSupport =
-          consequentCount / totalTransactions;
-
-        const lift =
-          (confidence / 100) / consequentSupport;
-
-        if (confidence >= minConfidence) {
-          rules.push({
-            antecedent,
-            consequent,
-            support: itemset.support,
-            confidence,
-            lift,
-          });
-        }
-      });
-    });
-
-  return {
-    frequentItemsets: frequentItemsets.sort(
-      (a, b) => b.items.length - a.items.length ||
-        b.support - a.support
-    ),
-    rules: rules.sort((a, b) => b.lift - a.lift),
-  };
-}
+const API_URL = 'http://127.0.0.1:8000/api/apriori';
 
 function MetricCard({ title, value, description, icon: Icon }) {
   return (
@@ -198,40 +30,81 @@ function MetricCard({ title, value, description, icon: Icon }) {
 }
 
 export default function AprioriAnalysis() {
-  const [minSupport, setMinSupport] = useState(DEFAULT_SUPPORT);
-  const [minConfidence, setMinConfidence] = useState(DEFAULT_CONFIDENCE);
-  const [hasRun, setHasRun] = useState(true);
+  const [minSupport, setMinSupport] = useState(20);
+  const [minConfidence, setMinConfidence] = useState(50);
   const [search, setSearch] = useState('');
+  const [file, setFile] = useState(null);
+  const [analysis, setAnalysis] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
-  const analysis = useMemo(
-    () => runApriori(
-      DEMO_TRANSACTIONS,
-      minSupport,
-      minConfidence
-    ),
-    [minSupport, minConfidence]
-  );
+  const frequentItemsets = analysis?.frequent_itemsets || [];
+  const associationRules = analysis?.rules || [];
+  const totalRecords = analysis?.total_records || 0;
 
-  const filteredItemsets = analysis.frequentItemsets.filter((item) =>
+  const highLiftRules = associationRules.filter(
+    (rule) => rule.lift > 1
+  ).length;
+
+  const filteredItemsets = frequentItemsets.filter((item) =>
     item.items.join(' ').toLowerCase().includes(search.toLowerCase())
   );
 
-  const filteredRules = analysis.rules.filter((rule) =>
-    [...rule.antecedent, ...rule.consequent]
+  const filteredRules = associationRules.filter((rule) =>
+    [...rule.antecedents, ...rule.consequents]
       .join(' ')
       .toLowerCase()
       .includes(search.toLowerCase())
   );
 
-  const highLiftRules = analysis.rules.filter(
-    (rule) => rule.lift > 1
-  ).length;
+  const handleFileChange = (event) => {
+    const selectedFile = event.target.files?.[0];
 
-  const handleRunAnalysis = () => {
-    setHasRun(false);
+    setFile(selectedFile || null);
+    setError('');
+    setMessage('');
+    setAnalysis(null);
+  };
 
-    // Trigger a fresh visible analysis after parameter selection.
-    requestAnimationFrame(() => setHasRun(true));
+  const handleRunAnalysis = async () => {
+    if (!file) {
+      setError('Please select an application records CSV file first.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setMessage('');
+    setAnalysis(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch(
+        `${API_URL}/upload-csv/?min_support=${minSupport / 100}&min_confidence=${minConfidence / 100}`,
+        {
+          method: 'POST',
+          body: formData,
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.detail || 'Apriori analysis failed.');
+      }
+
+      setAnalysis(result);
+      setMessage(result.message || 'Analysis completed successfully.');
+    } catch (err) {
+      setError(
+        err.message || 'Unable to connect to the backend. Check whether FastAPI is running.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -246,36 +119,98 @@ export default function AprioriAnalysis() {
               Apriori Analysis
             </h2>
           </div>
+
           <p className="mt-1 text-sm text-slate-400">
-            Discover frequent itemsets and association rules in suspicious e-governance records.
+            Discover frequent patterns and association rules in e-governance records.
           </p>
         </div>
-
-        <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-300">
-          Demo Transaction Dataset
-        </span>
       </div>
+
+      {/* CSV UPLOAD */}
+      <section className="rounded-xl border border-white/10 bg-navy-900 p-5">
+        <div className="flex items-center gap-2">
+          <FileSpreadsheet className="size-5 text-blue-400" />
+          <h3 className="font-semibold text-white">
+            Application Records Upload
+          </h3>
+        </div>
+
+        <p className="mt-2 text-sm text-slate-400">
+          Upload the same application-record CSV used in Cyber Fraud Monitoring.
+        </p>
+
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-navy-950 px-4 py-2.5 text-sm text-slate-200 hover:border-blue-500">
+            <Upload className="size-4 text-blue-400" />
+            Choose CSV File
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </label>
+
+          <span className="text-sm text-slate-400">
+            {file ? file.name : 'No file selected'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleRunAnalysis}
+          disabled={loading}
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {loading ? (
+            <>
+              <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              Analyzing...
+            </>
+          ) : (
+            <>
+              <Play className="size-4" />
+              Run Apriori Analysis
+            </>
+          )}
+        </button>
+
+        {message && (
+          <p className="mt-4 text-sm text-emerald-400">
+            {message}
+          </p>
+        )}
+
+        {error && (
+          <p className="mt-4 text-sm text-red-400">
+            {error}
+          </p>
+        )}
+      </section>
 
       {/* METRICS */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           title="Transactions"
-          value={DEMO_TRANSACTIONS.length}
-          description="Demo records analysed"
+          value={totalRecords}
+          description="Application records analyzed"
           icon={Database}
         />
+
         <MetricCard
           title="Frequent Itemsets"
-          value={analysis.frequentItemsets.length}
+          value={frequentItemsets.length}
           description="Patterns meeting minimum support"
           icon={Layers}
         />
+
         <MetricCard
           title="Association Rules"
-          value={analysis.rules.length}
+          value={associationRules.length}
           description="Rules meeting minimum confidence"
           icon={GitBranch}
         />
+
         <MetricCard
           title="Positive Lift Rules"
           value={highLiftRules}
@@ -294,7 +229,7 @@ export default function AprioriAnalysis() {
         </div>
 
         <p className="mt-2 text-sm text-slate-400">
-          Adjust the thresholds to control which patterns and rules are displayed.
+          Adjust the thresholds before running the analysis.
         </p>
 
         <div className="mt-6 grid gap-6 md:grid-cols-2">
@@ -314,10 +249,7 @@ export default function AprioriAnalysis() {
               max="80"
               step="5"
               value={minSupport}
-              onChange={(event) => {
-                setMinSupport(Number(event.target.value));
-                setHasRun(false);
-              }}
+              onChange={(event) => setMinSupport(Number(event.target.value))}
               className="w-full accent-blue-500"
             />
 
@@ -342,33 +274,19 @@ export default function AprioriAnalysis() {
               max="100"
               step="5"
               value={minConfidence}
-              onChange={(event) => {
-                setMinConfidence(Number(event.target.value));
-                setHasRun(false);
-              }}
+              onChange={(event) => setMinConfidence(Number(event.target.value))}
               className="w-full accent-purple-500"
             />
 
             <p className="mt-2 text-xs text-slate-500">
-              Minimum reliability percentage required for an association rule.
+              Minimum confidence required for an association rule.
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRunAnalysis}
-          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-500"
-        >
-          <Play className="size-4" />
-          Run Apriori Analysis
-        </button>
-
-        {!hasRun && (
-          <p className="mt-3 text-xs text-amber-300">
-            Parameters changed. Run the analysis to confirm your selection.
-          </p>
-        )}
+        <p className="mt-4 text-xs text-slate-500">
+          Select your CSV file and click Run Apriori Analysis to apply these parameters.
+        </p>
       </section>
 
       {/* FORMULA EXPLANATION */}
@@ -424,7 +342,7 @@ export default function AprioriAnalysis() {
             Frequent Itemsets
           </h3>
           <p className="mt-1 text-xs text-slate-500">
-            Combinations of items that meet the minimum support threshold.
+            Patterns that meet the selected minimum support threshold.
           </p>
         </div>
 
@@ -438,28 +356,35 @@ export default function AprioriAnalysis() {
                 <th className="px-5 py-4">Support</th>
               </tr>
             </thead>
+
             <tbody className="divide-y divide-white/5">
-              {filteredItemsets.map((item, index) => (
-                <tr key={`${getItemKey(item.items)}-${index}`}>
-                  <td className="px-5 py-4 text-slate-200">
-                    {item.items.join(' + ')}
-                  </td>
-                  <td className="px-5 py-4 text-slate-400">
-                    {item.items.length}
-                  </td>
-                  <td className="px-5 py-4 text-slate-300">
-                    {item.count} / {DEMO_TRANSACTIONS.length}
-                  </td>
-                  <td className="px-5 py-4 text-blue-300">
-                    {item.support.toFixed(2)}%
-                  </td>
-                </tr>
-              ))}
+              {filteredItemsets.map((item, index) => {
+                const frequency = Math.round(item.support * totalRecords);
+
+                return (
+                  <tr key={index}>
+                    <td className="px-5 py-4 text-slate-200">
+                      {item.items.join(' + ')}
+                    </td>
+                    <td className="px-5 py-4 text-slate-400">
+                      {item.items.length}
+                    </td>
+                    <td className="px-5 py-4 text-slate-300">
+                      {frequency} / {totalRecords}
+                    </td>
+                    <td className="px-5 py-4 text-blue-300">
+                      {(item.support * 100).toFixed(2)}%
+                    </td>
+                  </tr>
+                );
+              })}
 
               {filteredItemsets.length === 0 && (
                 <tr>
                   <td colSpan="4" className="px-5 py-8 text-center text-slate-500">
-                    No frequent itemsets found.
+                    {analysis
+                      ? 'No frequent itemsets found for these thresholds.'
+                      : 'Upload a CSV and run the analysis to view frequent itemsets.'}
                   </td>
                 </tr>
               )}
@@ -491,24 +416,30 @@ export default function AprioriAnalysis() {
                 <th className="px-5 py-4">Interpretation</th>
               </tr>
             </thead>
+
             <tbody className="divide-y divide-white/5">
               {filteredRules.map((rule, index) => (
                 <tr key={index}>
                   <td className="px-5 py-4 text-slate-300">
-                    {rule.antecedent.join(' + ')}
+                    {rule.antecedents.join(' + ')}
                   </td>
+
                   <td className="px-5 py-4 text-blue-300">
-                    {rule.consequent.join(' + ')}
+                    {rule.consequents.join(' + ')}
                   </td>
+
                   <td className="px-5 py-4 text-slate-300">
-                    {rule.support.toFixed(2)}%
+                    {(rule.support * 100).toFixed(2)}%
                   </td>
+
                   <td className="px-5 py-4 text-purple-300">
-                    {rule.confidence.toFixed(2)}%
+                    {(rule.confidence * 100).toFixed(2)}%
                   </td>
+
                   <td className="px-5 py-4 text-amber-300">
                     {rule.lift.toFixed(2)}
                   </td>
+
                   <td className="px-5 py-4">
                     <span className={
                       rule.lift > 1
@@ -530,7 +461,9 @@ export default function AprioriAnalysis() {
               {filteredRules.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-5 py-8 text-center text-slate-500">
-                    No association rules found for these thresholds.
+                    {analysis
+                      ? 'No association rules found for these thresholds.'
+                      : 'Upload a CSV and run the analysis to view association rules.'}
                   </td>
                 </tr>
               )}
@@ -549,18 +482,19 @@ export default function AprioriAnalysis() {
         </div>
 
         <p className="mt-3 text-sm text-slate-300">
-          {analysis.rules.length > 0
-            ? `The analysis generated ${analysis.rules.length} association rules. ${highLiftRules} rules have lift greater than 1, indicating positive associations in this demonstration dataset.`
-            : 'No association rules meet the selected thresholds. Try reducing minimum support or confidence.'}
+          {!analysis
+            ? 'Upload application records to discover frequent patterns and association rules.'
+            : associationRules.length > 0
+              ? `The analysis generated ${associationRules.length} association rules. ${highLiftRules} rules have lift greater than 1, indicating positive associations in this dataset. These patterns can help administrators identify records for further investigation.`
+              : 'No association rules meet the selected thresholds. Try reducing minimum support or confidence.'}
         </p>
 
+        {analysis && (
+          <p className="mt-2 text-xs text-slate-500">
+            These patterns are indicators for review and do not independently establish fraud.
+          </p>
+        )}
       </section>
-
-      
     </div>
   );
-}
-
-function getItemKey(items) {
-  return [...items].sort().join('-');
 }

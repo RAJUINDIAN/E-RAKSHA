@@ -29,3 +29,10 @@ __pycache__/
 # Testing and logs
 .pytest_cache/
 *.log
+# SQLite database files
+*.db
+*.sqlite
+*.sqlite3
+# Local SQLite database
+*.db
+*.sqlite3

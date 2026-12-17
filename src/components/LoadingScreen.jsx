@@ -13,7 +13,7 @@ export default function LoadingScreen({ onFinish, duration = 3200 }) {
       <div className="loading-logo-frame">
         <img
           className="loading-logo"
-          src="/images/e-raksha-logo.webp"
+          src="/images/CUTOUT.png"
           alt="E-RAKSHA guardian logo"
           // Avoid a broken-image icon until the logo file has been added.
           onError={(event) => {

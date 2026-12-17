@@ -1,7 +1,9 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
+from app.api.activity import router as activity_router
+from app.api.cyber_fraud import router as cyber_fraud_router
+from app.api.apriori import router as apriori_router
 # Initialize E-RAKSHA application
 app = FastAPI(
     title="E-RAKSHA API",
@@ -20,8 +22,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
+app.include_router(activity_router)
+app.include_router(cyber_fraud_router)
+app.include_router(apriori_router)
 # Main API route
 @app.get("/")
 def home():

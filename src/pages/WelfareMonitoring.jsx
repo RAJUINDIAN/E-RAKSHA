@@ -232,9 +232,7 @@ export default function WelfareMonitoring() {
           </p>
         </div>
 
-        <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-300">
-          Fictional Demo Dataset
-        </span>
+       
       </div>
 
       {/* SUMMARY CARDS */}
