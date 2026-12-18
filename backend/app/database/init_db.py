@@ -6,7 +6,7 @@ from app.database.connection import DATABASE_PATH
 def create_tables():
     with sqlite3.connect(DATABASE_PATH) as db:
 
-        # Applications table
+        # 1. Applications table
         db.execute("""
             CREATE TABLE IF NOT EXISTS applications (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,7 +23,7 @@ def create_tables():
             )
         """)
 
-        # Admin activity table
+        # 2. Admin activity table
         db.execute("""
             CREATE TABLE IF NOT EXISTS admin_activity (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -39,7 +39,7 @@ def create_tables():
             )
         """)
 
-        # Fraud alerts table
+        # 3. Fraud alerts table
         db.execute("""
             CREATE TABLE IF NOT EXISTS fraud_alerts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,6 +54,8 @@ def create_tables():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+
+        db.commit()
 
     print("Applications table ready!")
     print("Admin activity table ready!")
